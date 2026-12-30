@@ -48,8 +48,8 @@ struct Contains {
 
 impl Rule for Contains {
     fn check(&self, value: &str) -> Result<(), String> {
-        if !self.text.contains(value) {
-            Err(format!("must contain {value:?}"))
+        if !value.contains(&self.text) {
+            Err(format!("must contain {:?}", self.text))
         } else {
             Ok(())
         }
@@ -88,6 +88,13 @@ mod tests {
     }
 
     #[test]
+    fn min_rule_returns_ok_for_exact_chars() {
+        let m = Min { chars: 4 };
+        assert_eq!(m.check("four"), Ok(()));
+        assert_eq!(m.check("éééé"), Ok(()));
+    }
+
+    #[test]
     fn max_rule_returns_ok_for_valid_chars() {
         let m = Max { chars: 10 };
         assert_eq!(m.check("lessthan8"), Ok(()))
@@ -103,18 +110,25 @@ mod tests {
     }
 
     #[test]
+    fn max_rule_returns_ok_for_exact_chars() {
+        let m = Max { chars: 4 };
+        assert_eq!(m.check("four"), Ok(()));
+        assert_eq!(m.check("éééé"), Ok(()));
+    }
+
+    #[test]
     fn contains_rule_returns_ok_if_contains() {
         let c = Contains {
-            text: "password!".to_string(),
+            text: "!".to_string(),
         };
-        assert_eq!(c.check("!"), Ok(()))
+        assert_eq!(c.check("password!"), Ok(()))
     }
 
     #[test]
     fn contains_rule_returns_err_if_not_contains() {
         let c = Contains {
-            text: "password".to_string(),
+            text: "!".to_string(),
         };
-        assert_eq!(c.check("!"), Err("must contain \"!\"".to_string()))
+        assert_eq!(c.check("password"), Err("must contain \"!\"".to_string()))
     }
 }
