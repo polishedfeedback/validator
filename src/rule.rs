@@ -1,8 +1,8 @@
-trait Rule {
+pub trait Rule {
     fn check(&self, value: &str) -> Result<(), String>;
 }
 
-struct Required;
+pub struct Required;
 
 impl Rule for Required {
     fn check(&self, value: &str) -> Result<(), String> {
@@ -14,8 +14,8 @@ impl Rule for Required {
     }
 }
 
-struct Min {
-    chars: usize,
+pub struct Min {
+    pub chars: usize,
 }
 
 impl Rule for Min {
@@ -28,8 +28,8 @@ impl Rule for Min {
     }
 }
 
-struct Max {
-    chars: usize,
+pub struct Max {
+    pub chars: usize,
 }
 
 impl Rule for Max {
@@ -42,8 +42,8 @@ impl Rule for Max {
     }
 }
 
-struct Contains {
-    text: String,
+pub struct Contains {
+    pub text: String,
 }
 
 impl Rule for Contains {
