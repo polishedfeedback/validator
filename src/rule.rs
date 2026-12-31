@@ -56,27 +56,31 @@ impl Rule for Contains {
     }
 }
 
-fn parse_rules(s: &str) -> Result<Box<dyn Rule>, String> {
+fn parse_rule(s: &str) -> Result<Box<dyn Rule>, String> {
     match s.split_once(':') {
         Some((rule, param)) => match rule {
             "min" => match param.parse::<usize>() {
-                Ok(chars) => Ok(Box::new(Min { chars })),
-                Err(_) => Err(format!("min needs a number")),
+                Ok(chars) if !param.is_empty() && param.bytes().all(|b| b.is_ascii_digit()) => {
+                    Ok(Box::new(Min { chars }))
+                }
+                _ => Err("min needs a number".to_string()),
             },
             "max" => match param.parse::<usize>() {
-                Ok(chars) => Ok(Box::new(Max { chars })),
-                Err(_) => Err(format!("max needs a number")),
+                Ok(chars) if !param.is_empty() && param.bytes().all(|b| b.is_ascii_digit()) => {
+                    Ok(Box::new(Max { chars }))
+                }
+                _ => Err("max needs a number".to_string()),
             },
             "contains" => {
                 if param.is_empty() {
-                    Err(format!("contains needs text"))
+                    Err("contains needs text".to_string())
                 } else {
                     Ok(Box::new(Contains {
                         text: param.to_string(),
                     }))
                 }
             }
-            _ => Err(format!("unknown rule {:?}", param)),
+            _ => Err(format!("unknown rule {:?}", rule)),
         },
         None => {
             if s == "required" {
@@ -91,6 +95,13 @@ fn parse_rules(s: &str) -> Result<Box<dyn Rule>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parse_error(input: &str) -> String {
+        match parse_rule(input) {
+            Ok(_) => panic!("expected parse_rule({input:?}) to fail"),
+            Err(err) => err,
+        }
+    }
 
     #[test]
     fn required_rule_returns_ok_for_valid_value() {
@@ -164,25 +175,16 @@ mod tests {
         assert_eq!(c.check("password"), Err("must contain \"!\"".to_string()))
     }
 
-    fn parse_error(input: &str) -> String {
-        match parse_rules(input) {
-            Ok(_) => panic!("expected parse_rules({input:?}) to fail"),
-            Err(err) => err,
-        }
-    }
-
     #[test]
-    fn parse_rules_parses_required() {
-        let rule = parse_rules("required").unwrap();
-
-        assert!(rule.check("hello").is_ok());
+    fn parse_rule_parses_required() {
+        let rule = parse_rule("required").unwrap();
+        assert!(rule.check("valid").is_ok());
         assert_eq!(rule.check(""), Err("is required".to_string()));
     }
 
     #[test]
-    fn parse_rules_parses_min() {
-        let rule = parse_rules("min:3").unwrap();
-
+    fn parse_rule_parses_min() {
+        let rule = parse_rule("min:3").unwrap();
         assert!(rule.check("abc").is_ok());
         assert_eq!(
             rule.check("ab"),
@@ -191,9 +193,8 @@ mod tests {
     }
 
     #[test]
-    fn parse_rules_parses_max() {
-        let rule = parse_rules("max:3").unwrap();
-
+    fn parse_rule_parses_max() {
+        let rule = parse_rule("max:3").unwrap();
         assert!(rule.check("abc").is_ok());
         assert_eq!(
             rule.check("abcd"),
@@ -202,36 +203,49 @@ mod tests {
     }
 
     #[test]
-    fn parse_rules_parses_contains() {
-        let rule = parse_rules("contains:!").unwrap();
-
+    fn parse_rule_parses_contains() {
+        let rule = parse_rule("contains:!").unwrap();
         assert!(rule.check("hello!").is_ok());
         assert_eq!(rule.check("hello"), Err("must contain \"!\"".to_string()));
     }
 
     #[test]
-    fn parse_rules_rejects_invalid_min_parameter() {
+    fn parse_rule_rejects_invalid_min_parameter() {
         assert_eq!(parse_error("min:abc"), "min needs a number");
     }
 
     #[test]
-    fn parse_rules_rejects_invalid_max_parameter() {
+    fn parse_rule_rejects_empty_min_parameter() {
+        assert_eq!(parse_error("min:"), "min needs a number");
+    }
+
+    #[test]
+    fn parse_rule_rejects_signed_min_parameter() {
+        assert_eq!(parse_error("min:+5"), "min needs a number");
+    }
+
+    #[test]
+    fn parse_rule_rejects_invalid_max_parameter() {
         assert_eq!(parse_error("max:abc"), "max needs a number");
     }
 
     #[test]
-    fn parse_rules_rejects_empty_contains_parameter() {
+    fn parse_rule_rejects_empty_contains_parameter() {
         assert_eq!(parse_error("contains:"), "contains needs text");
     }
 
     #[test]
-    fn parse_rules_rejects_unknown_rule_without_parameter() {
+    fn parse_rule_rejects_unknown_rule_without_parameter() {
         assert_eq!(parse_error("optional"), "unknown rule \"optional\"");
     }
 
     #[test]
-    fn parse_rules_rejects_unknown_rule_with_parameter() {
-        // Matches the current implementation, which reports the parameter.
-        assert_eq!(parse_error("other:value"), "unknown rule \"value\"");
+    fn parse_rule_rejects_unknown_rule_with_parameter() {
+        assert_eq!(parse_error("other:value"), "unknown rule \"other\"");
+    }
+
+    #[test]
+    fn parse_rule_rejects_required_with_parameter() {
+        assert_eq!(parse_error("required:x"), "unknown rule \"required\"");
     }
 }
