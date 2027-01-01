@@ -56,7 +56,7 @@ impl Rule for Contains {
     }
 }
 
-fn parse_rule(s: &str) -> Result<Box<dyn Rule>, String> {
+pub fn parse_rule(s: &str) -> Result<Box<dyn Rule>, String> {
     match s.split_once(':') {
         Some((rule, param)) => match rule {
             "min" => match param.parse::<usize>() {

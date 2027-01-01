@@ -1,4 +1,4 @@
-use crate::rule::Rule;
+use crate::rule::{Rule, parse_rule};
 struct Validator {
     rules: Vec<Box<dyn Rule>>,
 }
@@ -25,6 +25,16 @@ impl Validator {
         } else {
             Ok(value)
         }
+    }
+
+    pub fn from_rules(s: &str) -> Result<Validator, String> {
+        let mut validator = Validator::new();
+
+        for rule in s.split('|') {
+            validator.add(parse_rule(rule)?);
+        }
+
+        Ok(validator)
     }
 }
 
@@ -76,5 +86,19 @@ mod tests {
             res = v.validate(value);
         }
         assert_eq!(res, Ok("password!"));
+    }
+    #[test]
+    fn from_rules_parses_valid_rule_string() {
+        let validator = Validator::from_rules("required|min:8|contains:!").unwrap();
+
+        assert_eq!(validator.validate("password!"), Ok("password!"));
+    }
+
+    #[test]
+    fn from_rules_returns_error_for_bad_rule_in_middle() {
+        assert_eq!(
+            Validator::from_rules("required|max:abc|contains:!").err(),
+            Some("max needs a number".to_string())
+        );
     }
 }
