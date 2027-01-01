@@ -1,5 +1,5 @@
 use crate::rule::{Rule, parse_rule};
-struct Validator {
+pub struct Validator {
     rules: Vec<Box<dyn Rule>>,
 }
 
@@ -12,7 +12,7 @@ impl Validator {
         self.rules.push(rule)
     }
 
-    fn validate<'a>(&self, value: &'a str) -> Result<&'a str, Vec<String>> {
+    pub fn validate<'a>(&self, value: &'a str) -> Result<&'a str, Vec<String>> {
         let mut errs = vec![];
         for rule in &self.rules {
             match rule.check(value) {
